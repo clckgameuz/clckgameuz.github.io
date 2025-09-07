@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bosib daromad oling</title>
+  <style>
+    :root{
+      --bg1:#001f3f;
+      --bg2:#001633;
+      --coin:#facc15;
+      --mint:#a7f3d0;
+      --mint-text:#065f46;
+      --sky:#bae6fd;
+      --violet:#c4b5fd;
+      --muted:#94a3b8;
+      --white:#ffffff;
+    }
+
+    body{
+      margin:0;
+      font-family: system-ui, sans-serif;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(250,204,21,.15) 0 10%, transparent 11%) repeat,
+        radial-gradient(circle at 70% 30%, rgba(250,204,21,.1) 0 8%, transparent 9%) repeat,
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+
+    .coin-rain{position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; overflow:hidden;}
+    .coin{position:absolute; top:-50px; width:24px; height:24px; border-radius:50%; background:var(--coin); box-shadow:0 0 6px rgba(0,0,0,.4); animation: fall linear forwards; cursor:pointer; pointer-events:auto; display:flex; align-items:center; justify-content:center;}
+    @keyframes fall{to{ transform:translateY(110vh); opacity:0; }}
+
+    .bonus{position:absolute; color:#22c55e; font-weight:800; font-size:14px; animation: floatUp 1s forwards; pointer-events:none;}
+    @keyframes floatUp{
+      0%{opacity:1; transform:translateY(0);}
+      100%{opacity:0; transform:translateY(-40px);}
+    }
+
+    .hud{position:fixed; inset:16px 16px auto 16px; display:flex; justify-content:space-between;}
+    .coins{background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); padding:10px 14px; border-radius:14px; font-weight:700;}
+    .withdraw-btn{background: var(--mint); color: var(--mint-text); border:none; font-weight:700; padding:10px 16px; border-radius:14px; cursor:pointer;}
+
+    .stage{text-align:center; display:grid; gap:16px; place-items:center; max-width:600px; padding:24px; position:relative; top:-60px;}
+
+    .click-btn{width:200px; height:200px; border-radius:50%; background: var(--sky); color:#0a2540; border:none; cursor:pointer; font-size:28px; font-weight:800;}
+    .rate{color:var(--muted); font-size:12px}
+
+    .modal{position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.45);}
+    .modal.open{display:grid}
+    .card{background:#0a0f1a; padding:12px; border-radius:16px; display:grid; gap:8px; max-width:300px; width:100%; font-size:12px; position:relative;}
+    .confirm{background: var(--violet); color:#312e81; border:none; border-radius:10px; padding:8px 10px; font-weight:800; cursor:pointer; font-size:12px;}
+    .hint{font-size:10px; color: var(--muted)}
+    .close-btn{position:absolute; top:6px; right:8px; background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer;}
+  </style>
+</head>
+<body>
+  <div class="coin-rain" id="coinRain"></div>
+
+  <div class="hud">
+    <div class="coins"><span id="coinsCount">0</span> tanga</div>
+    <button class="withdraw-btn" id="withdrawBtn">Õtkazma</button>
+  </div>
+
+  <main class="stage">
+    <button class="click-btn" id="clickBtn">Bosing</button>
+    <div class="rate">1000 tanga = 1 $</div>
+  </main>
+
+  <div class="modal" id="withdrawModal">
+    <div class="card">
+      <button class="close-btn" id="closeModal">X</button>
+      <h2>Kartaga õtkazish</h2>
+      <label for="cardInput">VISA/MasterCard kartangiz 16-raqami</label>
+      <input id="cardInput" type="text" placeholder="0000 0000 0000 0000" maxlength="19" />
+      <button class="confirm" id="confirmWithdraw">Õtkazmani tasdiqlash</button>
+      <div class="hint">Min.õtkazma 2000 tanga (2 $)</div>
+    </div>
+  </div>
+
+  <audio id="clickSound">
+    <source src="https://actions.google.com/sounds/v1/cartoon/pop.ogg" type="audio/ogg">
+  </audio>
+
+  <script>
+    const coinsEl = document.getElementById('coinsCount');
+    const clickBtn = document.getElementById('clickBtn');
+    const withdrawBtn = document.getElementById('withdrawBtn');
+    const modal = document.getElementById('withdrawModal');
+    const confirmBtn = document.getElementById('confirmWithdraw');
+    const cardInput = document.getElementById('cardInput');
+    const closeModal = document.getElementById('closeModal');
+    const clickSound = document.getElementById('clickSound');
+    const coinRain = document.getElementById('coinRain');
+
+    let coins = 0;
+
+    function updateCoins(){ coinsEl.textContent = coins; }
+
+    clickBtn.addEventListener('click', () => {
+      coins++;
+      updateCoins();
+      clickSound.currentTime = 0;
+      clickSound.play();
+    });
+
+    withdrawBtn.addEventListener('click', () => {
+      modal.classList.add('open');
+    });
+
+    closeModal.addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    cardInput.addEventListener('input', (e) => {
+      let value = e.target.value.replace(/[^0-9]/g, '');
+      value = value.substring(0, 16);
+      e.target.value = value.replace(/(.{4})/g, '$1 ').trim();
+    });
+
+    confirmBtn.addEventListener('click', () => {
+      const cardNumber = cardInput.value.replace(/\s/g, '');
+      if(cardNumber.length !== 16){
+        alert('16-raqamdan iborat karta raqamini kiritish lozim.');
+        return;
+      }
+      if(coins < 2000){
+        alert('Õtkazma uchun yetarlikcha tanga mavjud emas. Min.õtkazma 2000 tanga.');
+        return;
+      }
+      alert('Daromadni õtkazish sõrovlari kõpligi tufayli, sizning daromadingiz siz kõrsatgan kartangizga 48 soat davomida õtkaziladi.');
+      coins = 0;
+      updateCoins();
+      cardInput.value = '';
+      modal.classList.remove('open');
+    });
+
+    // Эффект «монетного дождя» с бонусом
+    setInterval(()=>{
+      const coin = document.createElement('div');
+      coin.className = 'coin';
+      coin.style.left = Math.random()*100+'%';
+      coin.style.animationDuration = (3+Math.random()*2)+'s';
+
+      coin.addEventListener('click', (e) => {
+        coins += 500;
+        updateCoins();
+        // Анимация бонуса
+        const bonus = document.createElement('div');
+        bonus.className = 'bonus';
+        bonus.textContent = '+500';
+        document.body.appendChild(bonus);
+        bonus.style.left = e.clientX+'px';
+        bonus.style.top = e.clientY+'px';
+        setTimeout(()=> bonus.remove(), 1000);
+        coin.remove();
+      });
+
+      coinRain.appendChild(coin);
+      setTimeout(()=> coin.remove(), 5000);
+    }, 700);
+
+    updateCoins();
+  </script>
+</body>
+</html>
